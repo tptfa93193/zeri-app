@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>弧角天星七政四餘擇日系統</title>
+<style>
+:root {
+  --gold:#c9a84c; --gold2:#e8c96a; --dark:#14100b;
+  --panel:#1e1810; --panel2:#261f14; --border:#3d3320;
+  --text:#e8d9b0; --muted:#7a6e52; --red:#c0392b;
+  --green:#27ae60; --blue:#2471a3; --teal:#1a8a7a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--dark);color:var(--text);font-family:"Noto Serif TC","Kaiti TC","標楷體",serif;min-height:100vh}
+
+/* ── header ── */
+header{
+  background:linear-gradient(135deg,#2a1f0e,#14100b);
+  border-bottom:2px solid var(--gold);
+  padding:18px 32px;display:flex;align-items:center;gap:16px;
+}
+header h1{font-size:1.5rem;color:var(--gold);letter-spacing:3px;text-shadow:0 0 20px rgba(201,168,76,.4)}
+header .sub{font-size:.8rem;color:var(--muted);margin-top:4px}
+
+.container{max-width:1100px;margin:0 auto;padding:24px 16px}
+
+/* ── cards ── */
+.card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:22px;margin-bottom:18px}
+.card-title{font-size:1rem;color:var(--gold);border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:18px;letter-spacing:2px}
+
+/* ── grid ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+
+/* ── form ── */
+label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:5px}
+input,select,textarea{
+  width:100%;background:#241d10;border:1px solid var(--border);
+  border-radius:4px;color:var(--text);padding:9px 11px;
+  font-size:.92rem;font-family:inherit;outline:none;transition:border-color .2s
+}
+input:focus,select:focus{border-color:var(--gold)}
+select option{background:#241d10}
+
+/* location input group */
+.loc-group{position:relative}
+.loc-group input{padding-right:80px}
+.loc-search-btn{
+  position:absolute;right:4px;top:50%;transform:translateY(-50%);
+  background:var(--gold);color:#14100b;border:none;border-radius:3px;
+  padding:5px 10px;font-size:.78rem;cursor:pointer;font-family:inherit;font-weight:bold;
+  white-space:nowrap
+}
+.loc-search-btn:hover{opacity:.85}
+.geocode-results{
+  position:absolute;z-index:100;top:calc(100% + 4px);left:0;right:0;
+  background:#2a2010;border:1px solid var(--gold);border-radius:4px;
+  max-height:200px;overflow-y:auto;display:none
+}
+.geocode-results.show{display:block}
+.geo-item{padding:8px 12px;cursor:pointer;font-size:.85rem;border-bottom:1px solid var(--border)}
+.geo-item:hover{background:#3a2e1a}
+.geo-item:last-child{border-bottom:none}
+.geo-coords{font-size:.75rem;color:var(--muted);margin-top:2px}
+
+/* ── button ── */
+.btn{
+  background:linear-gradient(135deg,#c9a84c,#a07830);
+  color:#14100b;border:none;border-radius:6px;padding:13px 32px;
+  font-size:1rem;font-family:inherit;font-weight:bold;cursor:pointer;
+  letter-spacing:2px;transition:opacity .2s;width:100%
+}
+.btn:hover{opacity:.85}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── loading ── */
+.loading{text-align:center;padding:36px;color:var(--muted);font-size:.95rem;letter-spacing:2px}
+.spinner{display:inline-block;width:26px;height:26px;border:3px solid var(--border);
+  border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;
+  margin-right:10px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── error ── */
+.error-box{background:#3d1010;border:1px solid var(--red);border-radius:6px;padding:14px;color:#e57373}
+
+/* ── 八字 ── */
+.bazi-row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
+.pillar{
+  background:var(--panel2);border:1px solid var(--border);border-radius:6px;
+  padding:10px 14px;text-align:center;min-width:78px
+}
+.pillar .pname{font-size:.72rem;color:var(--muted)}
+.pillar .pgz{font-size:1.4rem;color:var(--gold);margin:4px 0 2px}
+.pillar .pnayin{font-size:.72rem;color:#c8b880}
+.pillar-info{
+  background:var(--panel2);border:1px solid var(--border);border-radius:6px;
+  padding:10px 14px;font-size:.82rem;line-height:1.8;color:var(--text)
+}
+
+/* ── result cards ── */
+.result-card{
+  background:var(--panel2);border:1px solid var(--border);
+  border-radius:8px;padding:20px;margin-bottom:14px;position:relative
+}
+.result-card.best{border-color:var(--gold);box-shadow:0 0 12px rgba(201,168,76,.15)}
+.rank-badge{
+  position:absolute;top:12px;right:14px;
+  background:var(--gold);color:#14100b;border-radius:4px;
+  padding:2px 10px;font-size:.78rem;font-weight:bold
+}
+.r-time{font-size:1.25rem;color:var(--gold);margin-bottom:4px;letter-spacing:1px}
+.r-sub{font-size:.82rem;color:var(--muted);margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px}
+
+/* score bar */
+.sbar-wrap{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sbar{flex:1;height:7px;background:#14100b;border-radius:4px;overflow:hidden}
+.sbar-fill{height:100%;border-radius:4px;transition:width .6s}
+.snum{font-size:.95rem;min-width:60px;font-weight:bold}
+
+/* 神煞 badges */
+.badge-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  border-radius:4px;padding:3px 10px;font-size:.78rem;font-weight:bold
+}
+.badge-ji  {background:#0d3320;border:1px solid #27ae60;color:#6fcf97}
+.badge-xiong{background:#3d1010;border:1px solid var(--red);color:#eb5757}
+.badge-zhong{background:#2a2010;border:1px solid #c9a84c;color:#f2c94c}
+.badge-info {background:#0d2030;border:1px solid #2471a3;color:#7ab8e8}
+
+/* detail list */
+.d-list{margin-top:8px}
+.d-item{font-size:.8rem;padding:2px 0;color:var(--text)}
+.d-item.pos{color:#6fcf97}
+.d-item.neg{color:#eb5757}
+.d-item.neu{color:#f2c94c}
+
+/* sections */
+.sec-label{
+  font-size:.75rem;color:var(--gold);letter-spacing:1px;
+  margin:14px 0 6px;display:flex;align-items:center;gap:6px
+}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.note-list{list-style:none}
+.note-list li{
+  font-size:.85rem;padding:3px 0 3px 16px;
+  position:relative;color:var(--text)
+}
+.note-list li::before{
+  content:"◆";position:absolute;left:0;
+  color:var(--gold);font-size:.55rem;top:7px
+}
+
+.prayer-box{
+  background:#14100b;border-left:3px solid var(--gold);
+  padding:13px 15px;font-size:.88rem;line-height:2;
+  white-space:pre-wrap;color:#c8b880;border-radius:0 6px 6px 0
+}
+
+/* planet table */
+.pt{width:100%;border-collapse:collapse;font-size:.8rem}
+.pt th{background:#14100b;color:var(--muted);padding:5px 8px;text-align:left;border-bottom:1px solid var(--border)}
+.pt td{padding:4px 8px;border-bottom:1px solid #1e1810}
+.pt .ji{color:#6fcf97}.pt .xiong{color:#eb5757}.pt .zhong{color:#f2c94c}
+
+/* tabs */
+.tabs{display:flex;gap:0;margin-bottom:14px}
+.tab{
+  padding:7px 16px;background:#14100b;border:1px solid var(--border);
+  color:var(--muted);cursor:pointer;font-size:.82rem;font-family:inherit;transition:all .2s
+}
+.tab:first-child{border-radius:6px 0 0 6px}
+.tab:last-child{border-radius:0 6px 6px 0}
+.tab.active{background:var(--panel);color:var(--gold);border-color:var(--gold)}
+
+.divider{height:1px;background:var(--border);margin:14px 0}
+
+.precise-box{
+  background:#14100b;border:1px solid var(--border);border-radius:6px;
+  padding:12px 14px;font-size:.85rem;line-height:1.9;white-space:pre-line;color:#d4c490
+}
+.moon-badge{
+  display:inline-block;background:var(--panel2);border:1px solid var(--border);
+  border-radius:20px;padding:2px 10px;font-size:.78rem;color:#c8b880
+}
+
+@media(max-width:640px){
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  header h1{font-size:1.1rem}
+  .r-time{font-size:1.05rem}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>☯ 弧角天星七政四餘擇日系統</h1>
+    <div class="sub">天星弧角 · 七政四餘 · 通書神煞 · 納音五行 · 太歲衝破 · 精準到分鐘</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- 個人資料 -->
+  <div class="card">
+    <div class="card-title">🌟 命主基本資料</div>
+    <div class="g2">
+      <div>
+        <label>姓名（用於祈禱文）</label>
+        <input id="userName" placeholder="請輸入姓名">
+      </div>
+      <div>
+        <label>出生日期與時間（台灣時間 UTC+8）</label>
+        <input type="datetime-local" id="birthDatetime" value="1990-05-15T14:30">
+      </div>
+    </div>
+    <div class="g2" style="margin-top:14px">
+      <div>
+        <label>出生地點（輸入地名自動查詢）</label>
+        <div class="loc-group" id="birthLocGroup">
+          <input id="birthLocName" placeholder="例：台北市、台中市、彰化縣…" oninput="debouncedGeocode('birth')">
+          <button class="loc-search-btn" onclick="searchGeocode('birth')">查詢</button>
+          <div class="geocode-results" id="birthGeoResults"></div>
+        </div>
+      </div>
+      <div>
+        <label>出生地點經緯度（查詢後自動填入）</label>
+        <div class="g2" style="gap:8px">
+          <div><input type="number" id="birthLat" placeholder="緯度" value="25.05" step="0.0001"></div>
+          <div><input type="number" id="birthLon" placeholder="經度" value="121.55" step="0.0001"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 用事資料 -->
+  <div class="card">
+    <div class="card-title">📋 用事資料</div>
+    <div class="g2">
+      <div>
+        <label>事由</label>
+        <select id="eventKey">
+          <option value="祭祖">祭祖（掃墓、培墓、祭祀祖先）</option>
+          <option value="祈福">祈福（廟宇祈福、點光明燈、還願）</option>
+          <option value="談判">談判（商業談判、合約簽署）</option>
+          <option value="開業">開業（開店、公司設立）</option>
+          <option value="婚嫁">婚嫁（結婚、訂婚）</option>
+          <option value="動土">動土（建築動土、裝修）</option>
+          <option value="出行">出行（長途旅行、出國）</option>
+        </select>
+      </div>
+      <div>
+        <label>用事方位（墓地/廟宇/建物面向）</label>
+        <select id="direction">
+          <option value="">不指定</option>
+          <option value="正東">正東</option>
+          <option value="東南">東南</option>
+          <option value="正南" selected>正南</option>
+          <option value="西南">西南</option>
+          <option value="正西">正西</option>
+          <option value="西北">西北</option>
+          <option value="正北">正北</option>
+          <option value="東北">東北</option>
+        </select>
+      </div>
+    </div>
+    <div class="g2" style="margin-top:14px">
+      <div>
+        <label>用事地點（輸入地名自動查詢）</label>
+        <div class="loc-group" id="eventLocGroup">
+          <input id="eventLocName" placeholder="例：彰化縣、台南市祀典武廟…" oninput="debouncedGeocode('event')">
+          <button class="loc-search-btn" onclick="searchGeocode('event')">查詢</button>
+          <div class="geocode-results" id="eventGeoResults"></div>
+        </div>
+      </div>
+      <div>
+        <label>用事地點經緯度（查詢後自動填入）</label>
+        <div class="g2" style="gap:8px">
+          <div><input type="number" id="eventLat" placeholder="緯度" value="24.07" step="0.0001"></div>
+          <div><input type="number" id="eventLon" placeholder="經度" value="120.54" step="0.0001"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 搜尋範圍 -->
+  <div class="card">
+    <div class="card-title">📅 搜尋範圍與設定</div>
+    <div class="g3">
+      <div>
+        <label>起始日期</label>
+        <input type="date" id="searchStart" value="2026-04-15">
+      </div>
+      <div>
+        <label>結束日期</label>
+        <input type="date" id="searchEnd" value="2026-05-15">
+      </div>
+      <div>
+        <label>回傳最佳時機數</label>
+        <select id="topN">
+          <option value="3">前 3 個</option>
+          <option value="5" selected>前 5 個</option>
+          <option value="7">前 7 個</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:18px">
+      <button class="btn" onclick="runZeri()" id="submitBtn">✦ 開始擇日推算 ✦</button>
+    </div>
+  </div>
+
+  <!-- loading -->
+  <div id="loading" style="display:none" class="card loading">
+    <span class="spinner"></span>正在推算天星位置，掃描吉日吉時，請稍候…
+  </div>
+  <!-- error -->
+  <div id="errorBox" style="display:none" class="card error-box"></div>
+
+  <!-- 結果 -->
+  <div id="results" style="display:none">
+
+    <!-- 八字 -->
+    <div class="card">
+      <div class="card-title">🀄 命主八字（含納音五行）</div>
+      <div id="baziDisplay"></div>
+    </div>
+
+    <!-- 擇日結果 -->
+    <div class="card">
+      <div class="card-title">⭐ 擇日結果</div>
+      <div id="searchInfo" style="font-size:.8rem;color:var(--muted);margin-bottom:14px"></div>
+      <div id="resultList"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════
+   地理編碼
+════════════════════════════════════════════ */
+let geoTimers = {};
+
+function debouncedGeocode(type) {
+  clearTimeout(geoTimers[type]);
+  geoTimers[type] = setTimeout(() => searchGeocode(type), 500);
+}
+
+async function searchGeocode(type) {
+  const isBirth = type === 'birth';
+  const input = document.getElementById(isBirth ? 'birthLocName' : 'eventLocName');
+  const resBox = document.getElementById(isBirth ? 'birthGeoResults' : 'eventGeoResults');
+  const q = input.value.trim();
+  if (!q) { resBox.classList.remove('show'); return; }
+
+  try {
+    const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    if (!data.ok || !data.results.length) {
+      resBox.innerHTML = '<div class="geo-item" style="color:var(--muted)">查無結果</div>';
+      resBox.classList.add('show');
+      return;
+    }
+    resBox.innerHTML = data.results.map(r => `
+      <div class="geo-item" onclick="selectGeo('${type}','${r.short_name.replace(/'/g,"\\'")}',${r.lat},${r.lon})">
+        <div>${r.short_name}</div>
+        <div class="geo-coords">${r.name.substring(0,60)}… ｜ ${r.lat.toFixed(4)}, ${r.lon.toFixed(4)}</div>
+      </div>
+    `).join('');
+    resBox.classList.add('show');
+  } catch(e) {
+    resBox.innerHTML = '<div class="geo-item" style="color:var(--muted)">查詢失敗</div>';
+    resBox.classList.add('show');
+  }
+}
+
+function selectGeo(type, name, lat, lon) {
+  const isBirth = type === 'birth';
+  document.getElementById(isBirth ? 'birthLocName' : 'eventLocName').value = name;
+  document.getElementById(isBirth ? 'birthLat' : 'eventLat').value = lat.toFixed(4);
+  document.getElementById(isBirth ? 'birthLon' : 'eventLon').value = lon.toFixed(4);
+  document.getElementById(isBirth ? 'birthGeoResults' : 'eventGeoResults').classList.remove('show');
+}
+
+// 點擊外部關閉下拉
+document.addEventListener('click', e => {
+  ['birthGeoResults','eventGeoResults'].forEach(id => {
+    const box = document.getElementById(id);
+    if (!box.parentElement.contains(e.target)) box.classList.remove('show');
+  });
+});
+
+/* ════════════════════════════════════════════
+   主要擇日
+════════════════════════════════════════════ */
+async function runZeri() {
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('errorBox').style.display = 'none';
+
+  const payload = {
+    birth_datetime:  document.getElementById('birthDatetime').value.replace('T',' '),
+    birth_location:  {
+      lat: parseFloat(document.getElementById('birthLat').value),
+      lon: parseFloat(document.getElementById('birthLon').value),
+    },
+    event_key:       document.getElementById('eventKey').value,
+    event_location:  {
+      lat:       parseFloat(document.getElementById('eventLat').value),
+      lon:       parseFloat(document.getElementById('eventLon').value),
+      direction: document.getElementById('direction').value,
+      name:      document.getElementById('eventLocName').value,
+    },
+    search_start: document.getElementById('searchStart').value,
+    search_end:   document.getElementById('searchEnd').value,
+    user_name:    document.getElementById('userName').value || '弟子',
+    top_n:        parseInt(document.getElementById('topN').value),
+  };
+
+  try {
+    const res  = await fetch('/api/zeri', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    document.getElementById('loading').style.display = 'none';
+    btn.disabled = false;
+    if (!data.ok) { showError(data.error); return; }
+    renderResults(data);
+  } catch(e) {
+    document.getElementById('loading').style.display = 'none';
+    btn.disabled = false;
+    showError('連線失敗：' + e.message);
+  }
+}
+
+function showError(msg) {
+  const b = document.getElementById('errorBox');
+  b.style.display = 'block';
+  b.innerHTML = '⚠️ ' + msg;
+}
+
+/* ════════════════════════════════════════════
+   渲染結果
+════════════════════════════════════════════ */
+function renderResults(data) {
+  /* 八字 */
+  const bz = data.user_bazi;
+  const pillars = ['年柱','月柱','日柱','時柱'].map(p => `
+    <div class="pillar">
+      <div class="pname">${p}</div>
+      <div class="pgz">${bz[p].柱}</div>
+      <div class="pnayin">${bz[p].納音||''}</div>
+    </div>
+  `).join('');
+  const baziInfo = `
+    <div class="pillar-info">
+      日主：<b style="color:var(--gold)">${bz.日主}</b>（${bz.日主五行}）
+      喜用方位：<b style="color:var(--gold)">${bz.五行分析.喜用方位}</b>
+      喜用顏色：${bz.五行分析.喜用顏色}<br>
+      納音八字：<span style="color:#c8b880;font-size:.85rem">${bz.納音八字||''}</span>
+    </div>
+  `;
+  document.getElementById('baziDisplay').innerHTML =
+    `<div class="bazi-row">${pillars}</div><div style="margin-top:10px">${baziInfo}</div>`;
+
+  /* 搜尋資訊 */
+  document.getElementById('searchInfo').textContent =
+    `搜尋範圍：${data.search_range}　事由：${data.event}　共推薦 ${data.results.length} 個時機`;
+
+  /* 結果列表 */
+  const maxScore = Math.max(data.results[0]?.天星評分 || 50, 50);
+  let html = '';
+  data.results.forEach((r, i) => {
+    const score   = r['天星評分'];
+    const pct     = Math.min(100, Math.max(0, (score / (maxScore * 1.1)) * 100));
+    const barColor = score >= 60 ? '#27ae60' : score >= 20 ? '#f2c94c' : '#e74c3c';
+
+    /* 神煞 badges */
+    const jianShen = r['建除神'] || '';
+    const jianNat  = r['建除性質'] || '';
+    const huangNat = r['黃道性質'] || '';
+    const huangShen= r['黃道神煞'] || '';
+    const moon     = r['月相'] || '';
+    const taisui   = (r['太歲判斷'] || [])[0] || '';
+
+    const jBadge = jianNat.includes('吉')
+      ? `<span class="badge badge-ji">📅 ${jianShen}日（${jianNat}）</span>`
+      : `<span class="badge badge-xiong">📅 ${jianShen}日（${jianNat}）</span>`;
+
+    const hBadge = huangNat.includes('黃道')
+      ? `<span class="badge badge-ji">🌟 ${huangNat}【${huangShen}】</span>`
+      : `<span class="badge badge-xiong">⚫ ${huangNat}【${huangShen}】</span>`;
+
+    const moonBadge = `<span class="badge badge-info">🌙 ${moon}</span>`;
+
+    const tsBadge = taisui.includes('安') || taisui.includes('無礙')
+      ? `<span class="badge badge-ji">☯ ${taisui}</span>`
+      : taisui
+        ? `<span class="badge badge-xiong">☯ ${taisui}</span>`
+        : '';
+
+    const nayin = r['日納音'] ? `<span class="badge badge-zhong">🔮 日納音：${r['日納音']}</span>` : '';
+
+    /* 評分明細 */
+    const dHtml = (r['評分明細'] || []).map(d => {
+      const cls = d.startsWith('+') ? 'pos' : d.startsWith('-') ? 'neg' : 'neu';
+      return `<div class="d-item ${cls}">${d}</div>`;
+    }).join('');
+
+    /* 七政四餘 */
+    const ptHtml = renderPlanetTable(r['七政四餘位置'] || {});
+
+    /* 注意事項 */
+    const notesHtml = (r['天星擇日要點'] || []).map(n => `<li>${n}</li>`).join('');
+    const ritualHtml= (r['祭祀注意事項'] || []).map(n => `<li>${n}</li>`).join('');
+
+    /* 方位 */
+    const dirHtml = r['方位提示']
+      ? `<div style="margin:6px 0;font-size:.83rem;color:#c8b880;">📍 ${r['方位提示']}</div>` : '';
+
+    /* 祈禱文 */
+    const prayHtml = r['祈禱文']
+      ? `<div class="sec-label">祈禱文</div><div class="prayer-box">${r['祈禱文']}</div>` : '';
+
+    html += `
+    <div class="result-card ${i===0?'best':''}">
+      <div class="rank-badge">${i===0 ? '★ 最佳' : '第 '+(i+1)}</div>
+
+      <div class="r-time">🕐 ${r['推薦時間']}</div>
+      <div class="r-sub">
+        <span>日柱 ${r['日柱干支']}</span>
+        <span>月柱 ${r['月柱干支']}</span>
+        <span>時柱 ${r['時柱干支']}</span>
+        <span>${r['時辰']}</span>
+      </div>
+
+      <!-- badges -->
+      <div class="badge-row">${jBadge}${hBadge}${moonBadge}${tsBadge}${nayin}</div>
+
+      <!-- 分數 -->
+      <div class="sbar-wrap">
+        <div class="sbar"><div class="sbar-fill" style="width:${pct}%;background:${barColor}"></div></div>
+        <div class="snum" style="color:${barColor}">綜合評分 ${score}</div>
+      </div>
+
+      <!-- 精準時間說明 -->
+      <div class="sec-label">精準時間說明</div>
+      <div class="precise-box">${r['精準時間說明']}</div>
+      ${dirHtml}
+
+      <!-- 評分明細 -->
+      <div class="sec-label">評分明細</div>
+      <div class="d-list">${dHtml || '<div class="d-item neu">（無特殊相位）</div>'}</div>
+
+      <!-- 七政四餘 -->
+      ${ptHtml}
+
+      <div class="divider"></div>
+
+      <!-- 注意事項 -->
+      <div class="sec-label">天星擇日要點</div>
+      <ul class="note-list">${notesHtml}</ul>
+      <div class="sec-label" style="margin-top:10px">用事注意事項</div>
+      <ul class="note-list">${ritualHtml}</ul>
+
+      ${prayHtml}
+    </div>
+    `;
+  });
+
+  document.getElementById('resultList').innerHTML = html;
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({behavior:'smooth'});
+}
+
+function renderPlanetTable(positions) {
+  if (!Object.keys(positions).length) return '';
+  const natMap = {
+    太陽:'ji',太陰:'ji',木星:'ji',金星:'ji',紫氣:'ji',
+    水星:'zhong',
+    火星:'xiong',土星:'xiong',羅睺:'xiong',計都:'xiong',月孛:'xiong',
+  };
+  const natLabel = {ji:'吉',zhong:'中',xiong:'凶'};
+  const rows = Object.entries(positions).map(([name,pos]) => {
+    const cls = natMap[name]||'zhong';
+    return `<tr><td class="${cls}">${name}</td><td>${pos}</td><td class="${cls}">${natLabel[cls]}</td></tr>`;
+  }).join('');
+  return `
+    <div class="sec-label" style="margin-top:12px">七政四餘黃道位置</div>
+    <table class="pt">
+      <thead><tr><th>星曜</th><th>位置</th><th>星性</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+</script>
+</body>
+</html>
