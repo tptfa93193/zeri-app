@@ -26,7 +26,12 @@ import urllib.request
 import urllib.parse
 import json as _json
 
-app = Flask(__name__, static_folder='../frontend', static_url_path='')
+# 支援 Render 部署：static folder 可由環境變數覆蓋（絕對路徑）
+_frontend = os.environ.get(
+    'ZERI_FRONTEND',
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'frontend')
+)
+app = Flask(__name__, static_folder=_frontend, static_url_path='')
 CORS(app)
 
 # ── 靜態頁面 ──────────────────────────────────────────────────
