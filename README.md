@@ -118,3 +118,4 @@ cd "C:\Users\tptfa\OneDrive\桌面\Claude Ai\擇日APP"
 }
 ```
 回傳 `{ok, event, event_rule, search_range, user_bazi, results:[...]}`。
+"# zeriapp" 
